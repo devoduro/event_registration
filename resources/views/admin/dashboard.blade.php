@@ -49,6 +49,15 @@
         </div>
     @endif
 
+    @if($kpi['email_failed'])
+        <div class="col-span-1 flex flex-wrap items-center justify-between gap-3 rounded-md bg-red-50 p-4 ring-1 ring-red-200 md:col-span-3">
+            <p class="text-sm text-red-800"><i class="fas fa-envelope-circle-check mr-1"></i> {{ $kpi['email_failed'] }} confirmation {{ \Illuminate\Support\Str::plural('email', $kpi['email_failed']) }} failed in the last 7 days.
+                <span class="mt-1 block">Last reason from the mail server: <strong class="break-all">{{ \Illuminate\Support\Str::limit($kpi['email_last_error'], 160) }}</strong></span>
+                @if($h = \App\Models\EmailLog::hint($kpi['email_last_error']))<span class="mt-1 block">Fix: {{ $h }}</span>@endif</p>
+            <a href="{{ route('admin.emails') }}" class="rounded-md bg-red-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-600">Open email log</a>
+        </div>
+    @endif
+
     <!-- Quick find + filters -->
     <div class="col-span-1 md:col-span-3">
         <div class="flex flex-col gap-3 rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-100 lg:flex-row lg:items-center">

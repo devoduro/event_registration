@@ -76,6 +76,7 @@
             ['admin.visitors', 'Link Visitors', 'admin.visitors', 'fa-chart-line'],
         ],
         'Messages' => [
+            ['admin.emails', 'Email Log', 'admin.emails', 'fa-envelope-open-text'],
             ['admin.sms', 'SMS Log', 'admin.sms', 'fa-comment-sms'],
             ['admin.settings', 'Message Settings', 'admin.settings', 'fa-sliders'],
         ],

@@ -40,6 +40,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::put('/settings', [Admin\SettingController::class, 'update'])->name('settings.update');
 
     Route::get('/visitors', [Admin\VisitorController::class, 'index'])->name('visitors');
+    Route::get('/emails', [Admin\EmailLogController::class, 'index'])->name('emails');
+    Route::post('/emails/test', [Admin\EmailLogController::class, 'test'])->middleware('throttle:5,1')->name('emails.test');
+    Route::post('/emails/resend-unsent', [Admin\EmailLogController::class, 'resendUnsent'])->middleware('throttle:3,1')->name('emails.resend');
     Route::get('/sms', [Admin\SmsController::class, 'index'])->name('sms');
     Route::post('/sms/test', [Admin\SmsController::class, 'test'])->middleware('throttle:5,1')->name('sms.test');
 

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Mail\RegistrationConfirmed;
+use App\Models\EmailLog;
 use App\Models\Registrant;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Log;
@@ -27,15 +28,19 @@ class RegistrationNotifier
         }
     }
 
-    public function sendEmail(Registrant $r): bool
+    public function sendEmail(Registrant $r, string $purpose = 'registration'): bool
     {
+        $mail = new RegistrationConfirmed($r);
+        $log = ['registrant_id' => $r->id, 'email' => $r->email, 'subject' => $mail->envelope()->subject, 'purpose' => $purpose, 'mailer' => config('mail.default')];
         try {
-            Mail::to($r->email, $r->full_name)->send(new RegistrationConfirmed($r));
+            Mail::to($r->email, $r->full_name)->send($mail);
             $r->forceFill(['email_sent_at' => now()])->save();
+            EmailLog::create($log + ['success' => true, 'response' => config('mail.default') === 'log' ? 'Written to the log file (MAIL_MAILER=log), not delivered' : 'Accepted by the mail server']);
 
             return true;
         } catch (\Throwable $e) {
             Log::error('Registration email failed', ['registrant' => $r->id, 'error' => $e->getMessage()]);
+            EmailLog::create($log + ['success' => false, 'response' => mb_substr($e->getMessage(), 0, 2000)]);
 
             return false;
         }

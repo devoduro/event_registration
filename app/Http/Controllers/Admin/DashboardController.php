@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\EmailLog;
 use App\Models\Event;
 use App\Models\PageVisit;
 use App\Models\Registrant;
@@ -41,8 +42,10 @@ class DashboardController extends Controller
             'checked_in' => $scoped()->whereNotNull('checked_in_at')->count(),
             'email_sent' => $scoped()->whereNotNull('email_sent_at')->count(),
             'sms_sent' => $scoped()->whereNotNull('sms_sent_at')->count(),
-            'sms_failed' => SmsLog::where('success', false)->where('created_at', '>=', now()->subDays(7))->count(),
-            'sms_last_error' => SmsLog::where('success', false)->where('created_at', '>=', now()->subDays(7))->latest('id')->value('response'),
+            'sms_failed' => $this->unresolvedSmsFailures()->count(),
+            'sms_last_error' => $this->unresolvedSmsFailures()->latest('id')->value('response'),
+            'email_failed' => $this->unresolvedEmailFailures()->count(),
+            'email_last_error' => $this->unresolvedEmailFailures()->latest('id')->value('response'),
             'events' => $events->count(),
             'open' => Event::acceptingRegistrations()->count(),
         ];
@@ -89,6 +92,31 @@ class DashboardController extends Controller
                 ->groupBy('residential_location', 'region')->orderByDesc('n')->limit(5)->get(),
             'recent' => $base()->with('event')->latest()->limit(6)->get(),
         ]);
+    }
+
+    /**
+     * Failed SMS from the last 7 days that are still a problem: the registrant has not had an SMS
+     * since (a resend that worked clears it), or a test SMS newer than the last one that went through.
+     */
+    private function unresolvedSmsFailures()
+    {
+        $lastSuccess = SmsLog::where('success', true)->max('created_at');
+
+        return SmsLog::where('success', false)->where('created_at', '>=', now()->subDays(7))
+            ->where(fn ($q) => $q
+                ->whereHas('registrant', fn ($r) => $r->whereNull('sms_sent_at'))
+                ->orWhere(fn ($t) => $t->whereNull('registrant_id')->when($lastSuccess, fn ($x) => $x->where('created_at', '>', $lastSuccess))));
+    }
+
+    /** Failed emails from the last 7 days that a later successful send has not fixed. */
+    private function unresolvedEmailFailures()
+    {
+        $lastSuccess = EmailLog::where('success', true)->max('created_at');
+
+        return EmailLog::where('success', false)->where('created_at', '>=', now()->subDays(7))
+            ->where(fn ($q) => $q
+                ->whereHas('registrant', fn ($r) => $r->whereNull('email_sent_at'))
+                ->orWhere(fn ($t) => $t->whereNull('registrant_id')->when($lastSuccess, fn ($x) => $x->where('created_at', '>', $lastSuccess))));
     }
 
     private function range(string $period, Request $request): array
