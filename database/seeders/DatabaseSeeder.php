@@ -3,23 +3,27 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
+    /** Creates the first admin from ADMIN_* in .env. With no ADMIN_PASSWORD, a random one is printed once. */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $email = env('ADMIN_EMAIL', 'admin@example.com');
+        if (User::where('email', $email)->exists()) {
+            $this->command?->info("Admin {$email} already exists.");
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+            return;
+        }
+
+        $password = env('ADMIN_PASSWORD') ?: Str::password(14, symbols: false);
+        User::create(['name' => env('ADMIN_NAME', 'Administrator'), 'email' => $email, 'password' => $password, 'role' => 'admin', 'is_active' => true]);
+
+        $this->command?->info("Admin created: {$email}");
+        if (! env('ADMIN_PASSWORD')) {
+            $this->command?->warn("Generated password (shown once, change it after signing in): {$password}");
+        }
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Setting;
 use App\Models\SmsLog;
 use App\Support\Phone;
 use Illuminate\Support\Facades\Http;
@@ -22,7 +23,7 @@ class SmsService
         } else {
             try {
                 $response = Http::withToken($key)->acceptJson()->timeout(15)->post($url . '/messages/send', [
-                    'sender_id' => config('services.speso_sms.sender_id'),
+                    'sender_id' => Setting::get('sms_sender_id', config('services.speso_sms.sender_id')),
                     'phone' => $phone,
                     'message' => $message,
                 ]);

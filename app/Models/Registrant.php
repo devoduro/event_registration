@@ -4,12 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class Registrant extends Model
 {
-    protected $fillable = ['full_name', 'phone', 'email', 'region', 'residential_location', 'ip_address'];
+    protected $fillable = ['event_id', 'full_name', 'phone', 'email', 'region', 'residential_location', 'ip_address'];
 
     protected function casts(): array
     {
@@ -31,6 +32,11 @@ class Registrant extends Model
                 $r->reference = $code;
             }
         });
+    }
+
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(Event::class);
     }
 
     public function smsLogs(): HasMany

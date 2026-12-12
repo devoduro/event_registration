@@ -1,0 +1,7 @@
+# Sends http://localhost/event_registration/... to .../public/..., where the app lives (APP_URL ends in /public, as in drezwel_app).
+# On a live server with HTTPS, uncomment the two lines below to force HTTPS.
+RewriteEngine on
+RewriteBase /event_registration/
+# RewriteCond %{HTTPS} off
+# RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+RewriteRule ^(.*)$ public/$1 [L,R=302]
